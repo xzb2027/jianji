@@ -15,10 +15,10 @@ jobs:
       - name: 检出源码
         uses: actions/checkout@v4
 
-      - name: 安装 Rust（含 GNU 目标）
+      - name: 安装 Rust（GNU 宿主工具链）
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: x86_64-pc-windows-gnu
+          toolchain: stable-x86_64-pc-windows-gnu
 
       - name: 缓存 Rust 依赖
         uses: Swatinem/rust-cache@v2
