@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "简记 默认权限（含窗口关闭拦截所需的事件监听与窗口控制）",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-title",
+    "core:window:allow-set-focus",
+    "core:window:allow-get-all-windows",
+    "core:window:allow-close",
+    "core:window:allow-destroy",
+    "core:window:allow-center",
+    "core:event:allow-listen"
+  ]
+}

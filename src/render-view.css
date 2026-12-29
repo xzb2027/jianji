@@ -1,0 +1,120 @@
+/* ===== 同窗口渲染视图 =====
+   主题变量（--rv-* 与编辑器变量）统一在 styles.css 定义，本文件只负责渲染页布局与排版。 */
+
+#render-view { flex:1; min-height:0; display:flex; flex-direction:column; background:var(--rv-bg); color:var(--rv-fg); }
+#render-view.hidden { display:none; }
+/* 滚动容器铺满窗口宽度，滚动条贴窗口最右边缘；内层 wrapper 保持 900px 居中 */
+#render-content { flex:1; overflow:auto; width:100%; height:100%; }
+#render-inner { max-width:900px; margin:0 auto; padding:40px 48px 120px; box-sizing:border-box; font-size:14pt; line-height:1.75; font-family:var(--editor-font, "Source Han Serif SC", serif); }
+
+/* ===== 只布局可视区 =====
+   大文档一次插入十万个节点时，布局是点「渲染」整窗冻结的主因。content-visibility:auto
+   让屏外块跳过布局与绘制；contain-intrinsic-size 提供高度估算，保证滚动条总高度不跳。
+   这是布局/绘制层面的虚拟化，节点本身仍会创建，所以还要配合 app.js 的分帧插入。 */
+#render-inner > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 60px;
+}
+
+/* 渲染失败与截断提示 */
+.render-error { color: #c0392b; }
+/* 提示与正文同宽（900px 居中），不横跨整个窗口 */
+#render-content > .render-notice, #render-content > .render-error {
+  max-width:900px; margin:.8em auto; padding:8px 16px; box-sizing:border-box;
+}
+
+#render-content h1 { font-size:22pt; color:var(--rv-h1); text-align:left; border-bottom:1px solid var(--rv-border); padding-bottom:8px; margin:1.4em 0 .6em; }
+#render-content h2 { font-size:18pt; color:var(--rv-h1); border-bottom:1px solid var(--rv-border); padding-bottom:5px; margin:1.3em 0 .5em; }
+#render-content h3 { font-size:16pt; font-weight:600; color:var(--rv-h1); margin:1.2em 0 .4em; }
+#render-content h4 { font-size:14.5pt; color:var(--rv-h1); margin:1em 0 .4em; }
+#render-content h5, #render-content h6 { font-size:14pt; color:var(--rv-h1); margin:1em 0 .4em; }
+#render-content p { margin:.5em 0; }
+#render-content a { color:var(--rv-link); }
+#render-content mark { background:var(--rv-mark-bg); color:var(--rv-mark-fg); padding:1px 3px; border-radius:2px; }
+#render-content blockquote { margin:.8em 0; padding:8px 16px; background:var(--rv-quote-bg); color:var(--rv-quote-fg); border-left:4px solid var(--accent); border-radius:0 4px 4px 0; }
+#render-content pre { background:var(--rv-code-bg); border:1px solid var(--rv-border); border-radius:5px; padding:12px 16px; overflow:auto; }
+#render-content code { font-family:"Noto Sans Mono CJK SC",Consolas,monospace; color:var(--rv-code-fg); font-size:12pt; }
+#render-content p code, #render-content li code { background:var(--rv-code-bg); padding:1px 5px; border-radius:3px; }
+#render-content table { border-collapse:collapse; margin:.8em 0; width:100%; }
+#render-content th, #render-content td { border:1px solid var(--rv-border); padding:6px 12px; }
+#render-content th { background:var(--rv-th-bg); }
+#render-content hr { border:none; border-top:1px solid var(--rv-border); margin:1.5em 0; }
+#render-content ul, #render-content ol { padding-left:1.8em; }
+#render-content li.task-list-item { list-style:none; margin-left:-1.4em; }
+#render-content input[type=checkbox] { appearance:none; width:14px; height:14px; border:1px solid var(--gutter-fg); border-radius:3px; background:var(--rv-bg); vertical-align:middle; margin-right:6px; position:relative; cursor:default; }
+/* 任务复选框选中态跟随主题强调色（原来写死金色 #e8a800，在紫/红/蓝/粉等主题里很突兀）。
+   勾号色用 --btn-pri-fg：它与 --accent 在每套主题里都成对定义，对比度已调好。 */
+#render-content input[type=checkbox]:checked { background:var(--accent); border-color:var(--accent); }
+#render-content input[type=checkbox]:checked::after { content:"✓"; color:var(--btn-pri-fg,#2b2a26); position:absolute; left:2px; top:-3px; font-size:13px; font-weight:bold; }
+#render-content img { max-width:100%; }
+
+/* 截断/提示条：与正文同宽的柔和提示块 */
+#render-content .render-notice, #render-inner > .render-notice {
+  background: var(--rv-code-bg); color: var(--rv-quote-fg);
+  border-left: 3px solid var(--accent); border-radius: 0 4px 4px 0;
+  padding: 8px 14px; font-size: .88em; line-height: 1.6;
+}
+
+/* ===== Markdown 扩展语法 ===== */
+/* 目录（TOC）：简洁的左侧竖线面板，不替代正文标题锚点 */
+#render-content nav.md-toc {
+  margin: .9em 0 1.2em; padding: 10px 16px 10px 14px;
+  background: var(--rv-quote-bg); border: 1px solid var(--rv-border);
+  border-left: 3px solid var(--accent); border-radius: 0 5px 5px 0;
+  font-size: .92em; line-height: 1.6;
+}
+#render-content nav.md-toc::before {
+  content: "目录"; display: block; font-size: .82em; font-weight: 700;
+  letter-spacing: .12em; color: var(--accent); margin-bottom: 4px;
+}
+#render-content nav.md-toc ul { margin: 2px 0; padding-left: 1.3em; }
+#render-content nav.md-toc > ul { padding-left: 0; list-style: none; }
+#render-content nav.md-toc a { color: var(--rv-fg); text-decoration: none; }
+#render-content nav.md-toc a:hover { color: var(--rv-link); text-decoration: underline; }
+
+/* 数学公式（KaTeX 离线排版）：长公式允许横向滚动，不撑破正文宽度 */
+#render-content .katex-block, #render-content .katex-display {
+  margin: .8em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0;
+}
+#render-content .katex-display > .katex { font-size: 1.08em; }
+#render-content .katex { font-size: 1.04em; }
+#render-content .katex-error { color: #c0392b; font-size: .9em; }
+
+/* 脚注 / 定义列表 / 缩写 / 上下标 */
+#render-content .footnotes { margin-top: 2em; padding-top: .8em; border-top: 1px solid var(--rv-border); font-size: .88em; color: var(--rv-quote-fg); }
+#render-content .footnotes hr { display: none; }
+#render-content .footnote-ref, #render-content .footnote-backref { color: var(--rv-link); text-decoration: none; }
+#render-content dl dt { font-weight: 700; margin-top: .6em; }
+#render-content dl dd { margin: 0 0 .3em 1.6em; }
+#render-content abbr { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+#render-content sub, #render-content sup { font-size: .75em; line-height: 0; }
+
+/* ===== 虚拟滚动容器（仅超大文档） =====
+   #render-inner 里只放三块：上占位 / 视口窗口 / 下占位。
+   占位高度 = 未渲染块的估算高度之和，保证滚动条总长度接近真实。 */
+#render-inner > .rv-pad { content-visibility: visible; }
+/* 窗口内的块不能用 content-visibility：那会让 getBoundingClientRect 返回估算高度（60px），
+   导致位置测量失真、滚动条总长度也随之失真。窗口只有几十块，正常布局成本可忽略。 */
+
+/* ===== 打印（Ctrl+P 或 导出菜单「打印」） =====
+   打印时只留渲染正文，并强制使用与「导出 HTML」一致的浅色纸面配色，
+   避免暗色主题把正文打成浅字配白纸。 */
+@media print {
+  @page { size: A4; margin: 18mm 16mm; }
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  #toolbar, #tabbar, #main, #statusbar, #find-panel, #toast, .snippet-menu { display: none !important; }
+  #app { display: block !important; height: auto !important; }
+  #render-view {
+    display: block !important; background: #fff !important; color: #1f2430 !important;
+    --rv-bg: #ffffff; --rv-fg: #1f2430; --rv-h1: #111827; --rv-border: #d8dfe8;
+    --rv-mark-bg: #ffe066; --rv-mark-fg: #1a1a1a; --rv-code-fg: #2f699e; --rv-code-bg: #f0f4f8;
+    --rv-quote-bg: #f0f4f8; --rv-quote-fg: #4a5568; --rv-th-bg: #e8eef6; --rv-link: #2f699e;
+    --accent: #2f699e; --btn-pri-fg: #ffffff; --gutter-fg: #5c6775;
+  }
+  #render-view.hidden { display: block !important; }
+  #render-content { overflow: visible !important; height: auto !important; width: auto !important; display: block !important; }
+  #render-inner { max-width: none !important; margin: 0 !important; padding: 0 !important; font-size: 11pt; }
+  #render-inner > * { content-visibility: visible !important; }
+  #render-content pre, #render-content blockquote, #render-content table, #render-content img, #render-content .katex-display { page-break-inside: avoid; break-inside: avoid; }
+  #render-content h1, #render-content h2, #render-content h3, #render-content h4 { page-break-after: avoid; break-after: avoid; }
+}

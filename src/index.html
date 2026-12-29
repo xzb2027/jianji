@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>简记</title>
+<!-- 首屏防闪烁：必须在两张样式表之前、同步执行，
+     先把 data-theme / data-linenum / data-wrap 与字体变量写到 <html> 上，
+     这样第一帧就是最终主题（否则会先画默认护眼米黄、配置回来后再翻成暗色）。 -->
+<script src="theme-boot.js"></script>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="render-view.css">
+<!-- 三个脚本都用 defer，不阻塞 HTML 解析与首帧绘制（bundle.js 约 300KB）；
+     defer 脚本按文档顺序执行：bundle → tasklist → app，与依赖次序一致。
+     注：markdown-it（约 121KB）不在启动路径 —— 渲染在 Worker 里进行，主线程这份
+     只在 Worker 不可用时由 app.js 的兜底路径按需注入。 -->
+<script defer src="bundle.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- 工具栏：左=标题导航与文档操作 / 右=专注与顶部底部跳转（位于页签栏上方） -->
+  <div id="toolbar">
+    <div class="tb-left">
+      <!-- 大纲/更新为纯文本符号：≡ 标题导航、↻ 更新字数（选用通用字形，避免缺字方框）；专注移到右侧跳转区 -->
+      <button id="btn-outline" class="tb-btn tb-text" title="标题导航 (Ctrl+Shift+O)" aria-label="标题导航">≡</button>
+      <!-- 文档操作按使用频率排列：打开 / 保存 / 新建 / 渲染 / 语法；渲染在文档操作最右，
+           非 md 文件隐藏它时，其余按钮相对位置不变 -->
+      <button id="btn-open" class="tb-btn" title="打开 (Ctrl+O)">打开</button>
+      <button id="btn-recent" class="tb-btn" title="最近文件">最近</button>
+      <button id="btn-save" class="tb-btn" title="保存 (Ctrl+S)">保存</button>
+      <button id="btn-new-file" class="tb-btn" title="新建 (Ctrl+N)">新建</button>
+      <button id="btn-export" class="tb-btn" title="导出 / 打印 (Ctrl+P)">导出</button>
+      <button id="btn-render" class="tb-btn" title="渲染 / 返回 (Ctrl+R)">渲染</button>
+      <button id="btn-snippet" class="tb-btn" title="插入 Markdown 语法">语法</button>
+      <button id="btn-settings" class="tb-btn" title="设置 / 帮助">设置</button>
+      <div id="wordcount-box">
+        <span id="wordcount-label">字数</span>
+        <span id="wordcount-value">—</span>
+        <button id="btn-wordcount" class="tb-btn wc-btn tb-text" title="更新字数统计（顺时针箭头）" aria-label="更新字数统计">↻</button>
+      </div>
+    </div>
+    <div class="tb-right">
+      <button id="btn-focus" class="tb-btn" title="专注模式（隐藏干扰，仅留编辑区与状态栏）">专注</button>
+      <button id="btn-top" class="tb-btn tb-jump" title="跳到文档顶部" aria-label="跳到文档顶部">▲</button>
+      <button id="btn-bottom" class="tb-btn tb-jump" title="跳到文档底部" aria-label="跳到文档底部">▼</button>
+    </div>
+  </div>
+  <!-- 最近文件下拉菜单（由 app.js 动态填充） -->
+  <div id="recent-menu" class="recent-menu hidden"></div>
+  <!-- 页签栏：多文档工作区（工具栏下方独立一栏） -->
+  <div id="tabbar"></div>
+
+  <!-- 主体：左侧大纲抽屉 + 编辑区 -->
+  <div id="main">
+    <aside id="outline" class="hidden">
+      <div id="outline-head">
+        <span>标题导航</span>
+        <span id="outline-close" title="收起" role="button" aria-label="收起标题导航" tabindex="0">×</span>
+      </div>
+      <div id="outline-list"></div>
+    </aside>
+    <div id="editor-host"></div>
+  </div>
+
+  <!-- 同窗口渲染视图（与 #main 平级：隐藏 #main 时不受影响） -->
+  <div id="render-view" class="hidden">
+    <article id="render-content"></article>
+  </div>
+
+  <!-- 状态栏：纯展示 -->
+  <div id="statusbar">
+    <div class="sb-left">
+      <span id="sb-encoding">UTF-8</span>
+      <span id="sb-newline">LF</span>
+      <span id="sb-type">Markdown</span>
+      <span id="sb-lines">共 0 行</span>
+      <span id="sb-snap" class="hidden" title="崩溃恢复快照写入失败">⚠ 快照失败</span>
+    </div>
+    <div class="sb-right">
+      <span id="sb-sel" class="hidden"></span>
+      <span id="sb-pos">行 1, 列 1</span>
+      <span id="sb-size">0 B</span>
+      <span id="sb-theme">跟随系统</span>
+    </div>
+  </div>
+</div>
+
+<!-- 查找替换弹窗（Ctrl+F / Ctrl+H） -->
+<div id="find-panel" class="overlay hidden">
+  <div class="find-box">
+    <div class="find-row">
+      <input id="find-input" type="text" placeholder="查找…" autocomplete="off">
+      <span id="find-count">0 / 0</span>
+      <button id="find-prev" title="上一个">↑</button>
+      <button id="find-next" title="下一个">↓</button>
+      <button id="find-close" title="关闭 (Esc)">×</button>
+    </div>
+    <div class="find-row" id="replace-row" style="display:none">
+      <input id="replace-input" type="text" placeholder="替换为…" autocomplete="off">
+      <button id="replace-one">替换</button>
+      <button id="replace-all">全部替换</button>
+    </div>
+    <label class="find-opt"><input type="checkbox" id="find-case"> 区分大小写</label>
+  </div>
+</div>
+
+<!-- 提示 toast -->
+<div id="toast" class="hidden"></div>
+
+<!-- 任务列表（tasklist.js）等 Markdown 可选语法组件不在启动路径上：
+     Worker 仅在设置中开启对应语法时 importScripts；主线程兜底渲染时再按需注入。 -->
+<script defer src="app.js"></script>
+</body>
+</html>

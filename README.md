@@ -1,0 +1,102 @@
+# 简记 v2027.1.1
+
+轻量级 Markdown 编辑器，Windows 专用，完全离线。简系的界面与 Tauri 桌面端母版。
+
+- 技术栈：Tauri 2 + Rust + CodeMirror 6 + markdown-it
+- 界面：7 套固定主题（纯净素白、护眼米黄、淡豆沙绿、淡中国红、沉敛暗紫、深邃暗黑、墨绿护眼）+ 跟随系统；跟随系统时浅色用「纯净素白」，深色用「深邃暗黑」；设置页以 8 个窗口样式预览卡片点选
+- 数据：优先写入程序目录 `data\`（需可写）；否则自动回退到 `%APPDATA%\com.mdnote.editor2`
+
+## 功能
+
+- 多页签编辑，CodeMirror 6 语法高亮、查找替换、标题大纲
+- Markdown 渲染预览，输出经过消毒；基础按需语法（表格、删除线、高亮、任务列表）+ 11 项独立开关（目录、脚注、定义列表、缩写、上下标、数学公式 KaTeX 等），未开启的语法包不在启动时加载；预览保持完全离线，Markdown 里的 http(s) 远程图片会被安全策略拦截、不加载
+- 大文件优化：约 2,000 个块或 1.5 万个元素以上启用虚拟滚动；超过 20,000 行或 5 MB 时仅预览前段并提示全文行数与大小，编辑与保存不受影响；Worker 增量解析与块增删补丁
+- 按原编码与换行保存：UTF-8 / UTF-8 BOM / GBK / UTF-16LE / UTF-16BE，LF / CRLF / CR
+- 崩溃快照与恢复、最近文件、字数统计、专注模式、虚拟滚动
+- 设置弹窗：主题、字体、字号、编码、换行、行号、自动换行、快照间隔、最近文件数量、缓存清理
+- 通过系统「打开方式」登记常见文本/Markdown 扩展名，不强行抢占默认程序
+- 安装包卸载时可选择是否同时删除用户设置与未保存草稿，并清理文件关联残留
+
+## 界面预览
+
+匿名样例文档的编辑视图与渲染预览：
+
+![简记编辑视图](docs/previews/edit.png)
+
+![简记渲染预览](docs/previews/preview.png)
+
+## 快捷键
+
+| 快捷键 | 功能 |
+| --- | --- |
+| Ctrl+N / Ctrl+O / Ctrl+S / Ctrl+W | 新建 / 打开 / 保存 / 关闭页签 |
+| Ctrl+F / Ctrl+H | 查找 / 替换 |
+| Ctrl+R | 渲染预览 / 返回编辑 |
+| F9 | 专注模式 |
+| Ctrl+Shift+O | 标题导航 |
+
+> 渲染预览视图下，Ctrl+F / Ctrl+H / Ctrl+O / Ctrl+N 不响应（先按 Ctrl+R 返回编辑视图）；Ctrl+S 仍可保存。
+
+## 目录
+
+```text
+简记/
+  VERSION.txt          版本号（单一来源）
+  README.md            本文件
+  编译指南.md          编译、打包与排错
+  build.ps1            一键校验、测试、编译、打包
+  installer.nsi        NSIS 安装脚本
+  installer-assets/    安装向导品牌图（header.bmp / welcome.bmp）
+  frontend/            前端依赖与打包入口（entry.js / entry-*.js 按需语法入口 / build.mjs）
+  src/                 前端成品与资源（index.html / app.js / styles.css / bundle.js / vendor 等）
+  src-tauri/           Rust 后端、Tauri 配置、图标、权限与单元测试
+```
+
+说明：`src/bundle.js` 与 `src/vendor/` 下的 `md-*.min.js`、`katex\` 是前端打包产物，已随源码提交；只改 `src/app.js`、`styles.css`、`index.html` 等成品文件时不需要 Node.js。重建前端后运行 `build.ps1` 时这些产物会一并校验和打包。
+
+## 数据目录
+
+按以下顺序选择，进程内只解析一次：
+
+1. 程序所在目录下的 `data\`，写入探测通过才使用（绿色版优先就地保存）
+2. 否则回退到 `%APPDATA%\com.mdnote.editor2`
+
+目录内包含 `config.json`、`window_state.json`、`snapshots\` 崩溃快照与渲染缓存等。首次从旧版用户目录切到程序目录时会自动复制旧配置、窗口状态、渲染缓存与快照，不会移动原文件。
+
+卸载时安装器会询问是否删除 `$INSTDIR\data` 与 `%APPDATA%\com.mdnote.editor2`，默认保留；静默卸载也保留数据。
+
+## 安装与卸载
+
+- 安装包默认装到 `C:\Program Files\简记`，可自选目录；需要管理员权限。
+- 安装时会先备份旧 `简记.exe`，替换失败会自动回滚并提示，不会出现「提示安装完成但仍是旧版」。
+- 卸载入口在「设置 → 应用 → 已安装的应用」，或安装目录下的 `uninstall.exe`。
+
+## 测试与数据参考
+
+测试环境：Windows 11 LTSC x64，2026-12-25；界面截图使用匿名样例数据，不含个人文件。
+
+| 项目 | 结果 | 说明 |
+| --- | --- | --- |
+| Rust 单元测试 | 55 / 55 通过 | `cargo test`，用时 4.93s，0 失败 |
+| 编辑与预览实机复核 | 通过 | 匿名 Markdown 文档的编辑、表格渲染与预览切换正常 |
+
+大文件优化阈值（约 2,000 块 / 1.5 万元素启用虚拟滚动，超过 20,000 行或 5 MB 仅预览前段）为功能设计参数；本轮未单独记录大文件基准耗时。
+
+## 构建
+
+见《编译指南.md》。简记源码根目录执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+只做版本与文件完整性检查（不需要编译工具链）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -CheckOnly
+```
+
+## 许可证
+
+本项目以 MIT 许可发布，详见 [LICENSE](LICENSE)。
+所用第三方组件的许可与来源见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
