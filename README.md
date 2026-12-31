@@ -1,10 +1,25 @@
-# 简记 v2027.1.1
+# 简记
 
-轻量级 Markdown 编辑器，Windows 专用，完全离线。简系的界面与 Tauri 桌面端母版。
+> 轻量、完全离线的 Windows Markdown 编辑器。
 
-- 技术栈：Tauri 2 + Rust + CodeMirror 6 + markdown-it
-- 界面：7 套固定主题（纯净素白、护眼米黄、淡豆沙绿、淡中国红、沉敛暗紫、深邃暗黑、墨绿护眼）+ 跟随系统；跟随系统时浅色用「纯净素白」，深色用「深邃暗黑」；设置页以 8 个窗口样式预览卡片点选
-- 数据：优先写入程序目录 `data\`（需可写）；否则自动回退到 `%APPDATA%\com.mdnote.editor2`
+**[下载最新版](https://github.com/xzb2027/jianji/releases/latest)** · 安装包 `Jianji_v2027.1.1_Setup.exe` / 绿色版 `Jianji_v2027.1.1_Portable.zip`
+
+- **平台**：Windows 10/11 x64
+- **技术栈**：Tauri 2 + Rust + CodeMirror 6 + markdown-it
+- **数据**：本地文件；优先写程序目录 `data\`，否则回退到 `%APPDATA%\com.mdnote.editor2`
+- **界面**：7 套固定主题 + 跟随系统
+
+![简记编辑视图](docs/previews/edit.png)
+
+## 这是什么
+
+简记是一个打开就能写、完全离线的 Markdown 编辑器：多页签、实时渲染预览、标题大纲、查找替换、专注模式，大文件也能保持顺滑。渲染完全本地完成，不加载 Markdown 里的远程图片。
+
+## 快速开始
+
+1. 在 [Releases](https://github.com/xzb2027/jianji/releases/latest) 下载安装包或绿色版。
+2. 安装版按向导安装；绿色版解压后直接运行 `简记.exe`。
+3. 打开或新建 `.md` 文件开始编辑，`Ctrl+R` 切换预览。
 
 ## 功能
 
@@ -17,11 +32,9 @@
 - 通过系统「打开方式」登记常见文本/Markdown 扩展名，不强行抢占默认程序
 - 安装包卸载时可选择是否同时删除用户设置与未保存草稿，并清理文件关联残留
 
-## 界面预览
+## 渲染预览
 
-匿名样例文档的编辑视图与渲染预览：
-
-![简记编辑视图](docs/previews/edit.png)
+匿名样例文档的渲染预览：
 
 ![简记渲染预览](docs/previews/preview.png)
 
