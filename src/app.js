@@ -179,7 +179,8 @@ function applyTab(i) {
   // 否则字数会一直停在占位符「—」。
   if (wcTimer) { clearTimeout(wcTimer); wcTimer = null; }
   // 查找防抖同理：切页签后不能拿旧页签的输入去操作新文档的选区。
-  if (findInputTimer) { clearTimeout(findInputTimer); findInputTimer = 0; }
+  cancelFindInputTimer();
+  findMatches = []; findIndex = -1; findHighlight = null;
   // 文件大小防抖同理：切页签后不能在计时结束时把新页签的大小写成旧页签的。
   if (sizeTimer) { clearTimeout(sizeTimer); sizeTimer = null; }
   view.setState(t.cmState || EditorState.create({ doc: '', extensions: buildExtensions() }));
@@ -566,6 +567,28 @@ const selMatchHighlighter = ViewPlugin.fromClass(class {
 }, { decorations: (v) => v.decorations });
 function selMatchExtension() { return selMatchOn ? selMatchHighlighter : []; }
 
+// 当前查找命中的高亮装饰。简记为了保留 WebView2 原生拖选而关闭了 drawSelection，
+// 查找框保持焦点时编辑器处于失焦状态，原生选区不会绘制；用装饰单独标出当前命中。
+let findHighlight = null; // { from, to, doc }
+function buildFindDecorations(v) {
+  const h = findHighlight;
+  if (!h || h.doc !== v.state.doc) return Decoration.none;
+  const len = v.state.doc.length;
+  const from = Math.max(0, Math.min(h.from, len));
+  const to = Math.max(from, Math.min(h.to, len));
+  if (to <= from) return Decoration.none;
+  return Decoration.set([Decoration.mark({ class: 'cm-find-current' }).range(from, to)], true);
+}
+const findHighlighter = ViewPlugin.fromClass(class {
+  constructor(v) { this.decorations = buildFindDecorations(v); }
+  update(u) {
+    if (u.docChanged && findHighlight && findHighlight.doc !== u.state.doc) findHighlight = null;
+    if (u.selectionSet || u.docChanged || u.viewportChanged || u.transactions.length) {
+      this.decorations = buildFindDecorations(u.view);
+    }
+  }
+}, { decorations: v => v.decorations });
+
 // 运行时开关：与 setSyntax 相同，活动视图走 dispatch，其它页签对游离 state 做 update
 function setSelMatch(on) {
   selMatchOn = !!on;
@@ -595,6 +618,7 @@ function buildExtensions() {
     indentOnInput(), syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
     syntaxCompartment.of(syntaxExtension()),
     selMatchCompartment.of(selMatchExtension()),
+    findHighlighter,
     bracketMatching(),     rectangularSelection(), crosshairCursor(), highlightActiveLine(),
     EditorView.lineWrapping,
     keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap]),
@@ -935,6 +959,21 @@ window.__onFileOpen = buildOutline;
 
 // ===== 查找替换 =====
 
+let findMatches = [];
+let findIndex = -1;
+let findInputTimer = 0;
+const FIND_MATCH_CAP = 100000; // 防止超大文档 + 单字符查询产生百万级匹配撑爆内存/卡死界面
+function cancelFindInputTimer() {
+  if (findInputTimer) { clearTimeout(findInputTimer); findInputTimer = 0; }
+}
+function setFindHighlight(from, to) {
+  findHighlight = view ? { from, to, doc: view.state.doc } : null;
+}
+function clearFindHighlight() {
+  if (!findHighlight) return;
+  findHighlight = null;
+  if (view) view.dispatch({});
+}
 function openFind(replace = false) {
   $('find-panel').classList.remove('hidden');
   $('replace-row').style.display = replace ? 'flex' : 'none';
@@ -942,15 +981,11 @@ function openFind(replace = false) {
 }
 function closeFind() {
   // 关闭时取消尚未触发的防抖：否则 120ms 后 doSearch 仍会执行并抢走焦点。
-  if (findInputTimer) { clearTimeout(findInputTimer); findInputTimer = 0; }
+  cancelFindInputTimer();
+  clearFindHighlight();
   $('find-panel').classList.add('hidden');
   if (view) view.focus();
 }
-// 自己维护匹配列表与当前索引，不依赖 CodeMirror 自带 search 扩展（其 findNext 需内部 query，
-// 与本项目的字符串搜索没打通，导致「下一个/上一个」失效）。
-let findMatches = [];
-let findIndex = -1;
-const FIND_MATCH_CAP = 100000; // 防止超大文档 + 单字符查询产生百万级匹配撑爆内存/卡死界面
 function collectMatches(q, caseSensitive) {
   findMatches = [];
   if (!view || !q) return;
@@ -973,26 +1008,44 @@ function collectMatches(q, caseSensitive) {
 }
 function selectMatch(i) {
   const q = $('find-input').value;
-  if (!view || !q || findMatches.length === 0) { $('find-count').textContent = '0 / 0'; return; }
+  if (!view || !q || findMatches.length === 0) {
+    $('find-count').textContent = '0 / 0';
+    clearFindHighlight();
+    return;
+  }
   findIndex = (i + findMatches.length) % findMatches.length;
   const from = findMatches[findIndex];
-  view.dispatch({ selection: { anchor: from, head: from + q.length }, scrollIntoView: true });
+  const to = from + q.length;
+  setFindHighlight(from, to);
+  view.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true });
   // 查找导航不得抢走查找框焦点：否则后续键入与 Enter 会落进编辑器并改写文档。
   $('find-count').textContent = `${findIndex + 1} / ${findMatches.length}`;
 }
 function doSearch() {  // 重新搜并定位到第一个
+  cancelFindInputTimer();
   const q = $('find-input').value;
   const caseSensitive = $('find-case').checked;
   collectMatches(q, caseSensitive);
-  if (!q || findMatches.length === 0) { findIndex = -1; $('find-count').textContent = '0 / 0'; return; }
+  if (!q || findMatches.length === 0) {
+    findIndex = -1;
+    $('find-count').textContent = '0 / 0';
+    clearFindHighlight();
+    return;
+  }
   selectMatch(0);
 }
 function findStep(delta) {  // 相对当前匹配前后移动
+  cancelFindInputTimer();
   const q = $('find-input').value;
   const caseSensitive = $('find-case').checked;
   // 内容可能被编辑过，重新收集以保持索引有效
   collectMatches(q, caseSensitive);
-  if (!q || findMatches.length === 0) { findIndex = -1; $('find-count').textContent = '0 / 0'; return; }
+  if (!q || findMatches.length === 0) {
+    findIndex = -1;
+    $('find-count').textContent = '0 / 0';
+    clearFindHighlight();
+    return;
+  }
   // 以当前选区为锚，而不是信任可能已失效的 findIndex：
   // 选区正好等于某个匹配 → 相对它前后移动；否则定位光标之后/之前最近的匹配。
   const sel = view ? view.state.selection.main : { from: 0, to: 0, empty: true };
@@ -1009,33 +1062,69 @@ function findStep(delta) {  // 相对当前匹配前后移动
   }
   selectMatch(idx);
 }
-// 查找输入防抖：大文档上每次按键都全文扫描会卡顿，停手 120ms 再搜
-let findInputTimer = 0;
-$('find-input').addEventListener('input', () => { clearTimeout(findInputTimer); findInputTimer = setTimeout(doSearch, 120); });
+// 查找输入防抖：大文档上每次按键都全文扫描会卡顿，停手 120ms 再搜。
+// 输入法组合期间不触发搜索；回车/上下一个会取消未执行的防抖，避免刚定位又被拉回第一个。
+$('find-input').addEventListener('input', (e) => {
+  if (e.isComposing) return;
+  cancelFindInputTimer();
+  findInputTimer = setTimeout(() => { findInputTimer = 0; doSearch(); }, 120);
+});
+$('find-input').addEventListener('compositionend', () => {
+  cancelFindInputTimer();
+  findInputTimer = setTimeout(() => { findInputTimer = 0; doSearch(); }, 120);
+});
 $('find-input').addEventListener('keydown', (e) => {
+  if (e.isComposing || e.keyCode === 229) return;
   if (e.key === 'Enter') { e.preventDefault(); findStep(e.shiftKey ? -1 : 1); }
 });
 $('find-next').onclick = () => findStep(1);
 $('find-prev').onclick = () => findStep(-1);
 $('find-close').onclick = closeFind;
-$('find-case').onchange = doSearch;
+$('find-case').onchange = () => { cancelFindInputTimer(); doSearch(); };
 $('replace-one').onclick = () => {
+  cancelFindInputTimer();
   if (!view) return;
-  const sel = view.state.selection.main;
-  const rep = $('replace-input').value;
-  if (!sel.empty) view.dispatch({ changes: { from: sel.from, to: sel.to, insert: rep } });
   const q = $('find-input').value;
-  collectMatches(q, $('find-case').checked);
+  const caseSensitive = $('find-case').checked;
+  if (!q) { $('find-count').textContent = '0 / 0'; clearFindHighlight(); return; }
+  collectMatches(q, caseSensitive);
+  if (findMatches.length === 0) {
+    findIndex = -1;
+    $('find-count').textContent = '0 / 0';
+    clearFindHighlight();
+    return;
+  }
+  const sel = view.state.selection.main;
+  let idx = -1;
+  if (!sel.empty && sel.to - sel.from === q.length) idx = findMatches.indexOf(sel.from);
+  if (idx < 0) {
+    // 当前选区不是有效匹配时只定位，不替换无关选区
+    let next = findMatches.findIndex(p => p >= sel.from);
+    if (next < 0) next = 0;
+    selectMatch(next);
+    return;
+  }
+  const rep = $('replace-input').value;
+  // 替换内容相同就不 dispatch，避免无修改却把文档标脏
+  if (view.state.doc.sliceString(sel.from, sel.to) !== rep) {
+    view.dispatch({ changes: { from: sel.from, to: sel.to, insert: rep } });
+  }
+  collectMatches(q, caseSensitive);
   if (findMatches.length) {
     // 替换后定位到替换位置之后的下一个匹配，避免反复命中同一处
     // （替换文本含查找串时尤其要注意）。
     const anchor = sel.from + rep.length;
-    let idx = findMatches.findIndex(p => p >= anchor);
-    if (idx < 0) idx = 0;
-    selectMatch(idx);
-  } else $('find-count').textContent = '0 / 0';
+    let next = findMatches.findIndex(p => p >= anchor);
+    if (next < 0) next = 0;
+    selectMatch(next);
+  } else {
+    findIndex = -1;
+    $('find-count').textContent = '0 / 0';
+    clearFindHighlight();
+  }
 };
 $('replace-all').onclick = () => {
+  cancelFindInputTimer();
   const q = $('find-input').value, rep = $('replace-input').value;
   if (!view || !q) return;
   const text = getContent();
@@ -1052,11 +1141,24 @@ $('replace-all').onclick = () => {
   }
   // 封顶后再探一次：后面还有匹配才说明真实数量超过上限（恰好等于上限时不能显示「+」）
   const overCap = count >= FIND_MATCH_CAP && !!reCount.exec(text);
+  if (count === 0) {
+    $('find-count').textContent = '0 / 0';
+    findMatches = []; findIndex = -1;
+    clearFindHighlight();
+    toast('未找到可替换的内容');
+    return;
+  }
   // 用函数形式替换，避免用户输入里的 $& / $1 等被当成正则反向引用
-  view.dispatch({ changes: { from: 0, to: text.length, insert: text.replace(re, () => rep) } });
+  const replaced = text.replace(re, () => rep);
+  if (replaced === text) {
+    toast('替换内容没有变化');
+    return;
+  }
+  view.dispatch({ changes: { from: 0, to: text.length, insert: replaced } });
   toast(overCap ? `已替换 ${count}+ 处` : `已替换 ${count} 处`);
   $('find-count').textContent = '0 / 0';
   findMatches = []; findIndex = -1;
+  clearFindHighlight();
 };
 window.__openFind = openFind;
 

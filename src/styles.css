@@ -647,6 +647,8 @@ html[data-wrap="0"] .cm-line { white-space: pre; }
 .cm-md-markhl { color: var(--editor-fg); background: rgba(232,168,0,.26); border-radius: 3px; }
 /* 选中文字时，正文中相同文字的高亮（设置里可开启；仅标注当前可见行） */
 .cm-sel-match { background: rgba(127,127,127,.18); background: color-mix(in srgb, var(--accent) 20%, transparent); border-radius: 2px; }
+/* 查找当前命中（查找框保持焦点时的可见高亮；编辑器失焦时原生选区不绘制） */
+.cm-find-current { background: var(--selection-bg); box-shadow: 0 0 0 1px var(--accent); border-radius: 2px; }
 /* 最近文件下拉菜单（工具栏「最近」按钮展开；位置在工具栏下方左侧） */
 .recent-menu { position: fixed; top: 34px; left: 56px; z-index: 120; min-width: 280px; max-width: 540px; max-height: 60vh; overflow: auto; background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.25); padding: 4px; }
 .recent-menu.hidden { display: none !important; }
