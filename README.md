@@ -98,6 +98,10 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -CheckOnly
 ```
 
+## 维护说明
+
+本项目为个人业余项目，无法及时回复反馈，敬请谅解。
+
 ## 许可证
 
 本项目以 MIT 许可发布，详见 [LICENSE](LICENSE)。
