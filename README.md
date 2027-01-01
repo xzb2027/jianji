@@ -5,7 +5,7 @@
 **[下载最新版](https://github.com/xzb2027/jianji/releases/latest)** · 安装包 `Jianji_v2027.1.2_Setup.exe` / 绿色版 `Jianji_v2027.1.2_Portable.zip`
 
 - **平台**：Windows 10/11 x64
-- **Code signing policy**：[签名政策（CODE_SIGNING_POLICY.md）](CODE_SIGNING_POLICY.md)
+- **Code signing policy**：Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/)。详见 [签名政策（CODE_SIGNING_POLICY.md）](CODE_SIGNING_POLICY.md)
 - **技术栈**：Tauri 2 + Rust + CodeMirror 6 + markdown-it
 - **数据**：本地文件；优先写程序目录 `data\`，否则回退到 `%APPDATA%\com.mdnote.editor2`
 - **界面**：7 套固定主题 + 跟随系统
