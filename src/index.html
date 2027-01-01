@@ -21,28 +21,39 @@
   <!-- 工具栏：左=标题导航与文档操作 / 右=专注与顶部底部跳转（位于页签栏上方） -->
   <div id="toolbar">
     <div class="tb-left">
-      <!-- 大纲/更新为纯文本符号：≡ 标题导航、↻ 更新字数（选用通用字形，避免缺字方框）；专注移到右侧跳转区 -->
-      <button id="btn-outline" class="tb-btn tb-text" title="标题导航 (Ctrl+Shift+O)" aria-label="标题导航">≡</button>
-      <!-- 文档操作按使用频率排列：打开 / 保存 / 新建 / 渲染 / 语法；渲染在文档操作最右，
-           非 md 文件隐藏它时，其余按钮相对位置不变 -->
-      <button id="btn-open" class="tb-btn" title="打开 (Ctrl+O)">打开</button>
-      <button id="btn-recent" class="tb-btn" title="最近文件">最近</button>
-      <button id="btn-save" class="tb-btn" title="保存 (Ctrl+S)">保存</button>
-      <button id="btn-new-file" class="tb-btn" title="新建 (Ctrl+N)">新建</button>
-      <button id="btn-export" class="tb-btn" title="导出 / 打印 (Ctrl+P)">导出</button>
-      <button id="btn-render" class="tb-btn" title="渲染 / 返回 (Ctrl+R)">渲染</button>
-      <button id="btn-snippet" class="tb-btn" title="插入 Markdown 语法">语法</button>
-      <button id="btn-settings" class="tb-btn" title="设置 / 帮助">设置</button>
+      <!-- 分组：标题导航 | 文件操作 | 菜单（最近/导出/语法）| 模式与设置 | 字数状态 -->
+      <button id="btn-outline" class="tb-btn tb-text tb-ghost" title="标题导航 (Ctrl+Shift+O)" aria-label="标题导航">≡</button>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <div class="tb-group">
+        <button id="btn-open" class="tb-btn" title="打开 (Ctrl+O)">打开</button>
+        <button id="btn-save" class="tb-btn tb-primary" title="保存 (Ctrl+S)">保存</button>
+        <button id="btn-new-file" class="tb-btn" title="新建 (Ctrl+N)">新建</button>
+      </div>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <div class="tb-group">
+        <button id="btn-recent" class="tb-btn tb-menu" title="最近文件">最近</button>
+        <button id="btn-export" class="tb-btn tb-menu" title="导出 / 打印 (Ctrl+P)">导出</button>
+        <button id="btn-snippet" class="tb-btn tb-menu" title="插入 Markdown 语法">语法</button>
+      </div>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <div class="tb-group">
+        <button id="btn-render" class="tb-btn tb-mode" title="渲染 / 返回 (Ctrl+R)">渲染</button>
+        <button id="btn-settings" class="tb-btn tb-ghost" title="设置 / 帮助">设置</button>
+      </div>
+      <span class="tb-sep" aria-hidden="true"></span>
       <div id="wordcount-box">
         <span id="wordcount-label">字数</span>
         <span id="wordcount-value">—</span>
-        <button id="btn-wordcount" class="tb-btn wc-btn tb-text" title="更新字数统计（顺时针箭头）" aria-label="更新字数统计">↻</button>
+        <button id="btn-wordcount" class="tb-btn wc-btn tb-text tb-ghost" title="更新字数统计（顺时针箭头）" aria-label="更新字数统计">↻</button>
       </div>
     </div>
     <div class="tb-right">
-      <button id="btn-focus" class="tb-btn" title="专注模式（隐藏干扰，仅留编辑区与状态栏）">专注</button>
-      <button id="btn-top" class="tb-btn tb-jump" title="跳到文档顶部" aria-label="跳到文档顶部">▲</button>
-      <button id="btn-bottom" class="tb-btn tb-jump" title="跳到文档底部" aria-label="跳到文档底部">▼</button>
+      <button id="btn-focus" class="tb-btn tb-mode" title="专注模式（隐藏干扰，仅留编辑区与状态栏）">专注</button>
+      <span class="tb-sep" aria-hidden="true"></span>
+      <div class="tb-group">
+        <button id="btn-top" class="tb-btn tb-jump tb-text tb-ghost" title="跳到文档顶部" aria-label="跳到文档顶部">▲</button>
+        <button id="btn-bottom" class="tb-btn tb-jump tb-text tb-ghost" title="跳到文档底部" aria-label="跳到文档底部">▼</button>
+      </div>
     </div>
   </div>
   <!-- 最近文件下拉菜单（由 app.js 动态填充） -->

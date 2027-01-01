@@ -278,21 +278,63 @@ html { background: var(--ui-bg); color-scheme: light; }
 body { font-family: "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif; color: var(--ui-fg); background: var(--ui-bg); font-size: 13px; }
 #app { display: flex; flex-direction: column; height: 100vh; }
 
-/* 工具栏：位于页签栏上方；两栏紧凑——功能按钮靠左，专注/跳转靠右 */
-#toolbar { display: flex; align-items: center; gap: 1px; padding: 3px 6px; background: var(--toolbar-bg); border-bottom: 1px solid var(--ui-border); flex: none; }
-.tb-left { display: flex; align-items: center; gap: 1px; }
-.tb-right { margin-left: auto; display: flex; align-items: center; gap: 1px; }
-/* 扁平化：去掉渐变/高光/文字阴影，与页签栏、状态栏的扁平色块语言统一。
-   尺寸刻意保持不变（padding/border/radius/font-size），不侵占编辑空间。 */
+/* 工具栏：位于页签栏上方；分组呈现——标题导航 | 文件操作 | 菜单 | 模式与设置 | 字数状态，右侧专注/跳转。
+   通过「实心主按钮 / 中性按钮 / 幽灵菜单 / 描边开关 / 纯文本状态」五级样式拉开区分度，
+   不增加工具栏高度，窄窗口用紧凑间距兜底。 */
+#toolbar { display: flex; align-items: center; gap: 4px; padding: 3px 8px; background: var(--toolbar-bg); border-bottom: 1px solid var(--ui-border); flex: none; min-height: 30px; }
+.tb-left, .tb-right { display: flex; align-items: center; gap: 4px; }
+.tb-right { margin-left: auto; }
+.tb-group { display: flex; align-items: center; gap: 3px; }
+.tb-sep { width: 1px; height: 16px; margin: 0 3px; background: var(--ui-border); flex: none; opacity: .85; }
 .tb-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 24px; white-space: nowrap;
   background: var(--ui-btn-bg); color: var(--ui-fg); border: 1px solid var(--ui-border);
-  border-radius: 5px; padding: 2px 7px; font-size: 12.5px; cursor: pointer; font-family: inherit;
-  transition: background .12s, border-color .12s;
+  border-radius: 6px; padding: 0 9px; font-size: 12.5px; line-height: 1; cursor: pointer; font-family: inherit;
+  transition: background .12s, border-color .12s, color .12s, filter .12s;
 }
 .tb-btn:hover { background: var(--ui-btn-hover); border-color: var(--accent); }
 .tb-btn:active { background: var(--outline-active); }
 .tb-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .tb-btn.hidden { display: none !important; }
+
+/* 主操作：保存（唯一实心强调按钮，作为工具栏视觉锚点） */
+.tb-btn.tb-primary {
+  background: var(--accent); border-color: var(--accent); color: var(--btn-pri-fg);
+  font-weight: 600;
+}
+.tb-btn.tb-primary:hover { background: var(--accent); border-color: var(--accent); filter: brightness(1.08); }
+.tb-btn.tb-primary:active { background: var(--accent); filter: brightness(.94); }
+
+/* 二级菜单触发器：最近 / 导出 / 语法——去掉框线，只保留文字 + 下拉小箭头 */
+.tb-btn.tb-menu {
+  background: transparent; border-color: transparent; color: var(--ui-fg); padding: 0 5px 0 6px;
+}
+.tb-btn.tb-menu::after {
+  content: '▾'; font-size: 8px; line-height: 1; margin-left: 2px; opacity: .6;
+  transform: translateY(1px);
+}
+.tb-btn.tb-menu:hover { background: var(--ui-btn-hover); border-color: transparent; color: var(--accent-deep); }
+.tb-btn.tb-menu:hover::after { opacity: 1; }
+
+/* 模式开关：渲染 / 专注——描边强调色，和普通文件按钮、菜单触发器区分开；激活时由 .is-back 填充 */
+.tb-btn.tb-mode {
+  background: transparent; border-color: var(--accent); color: var(--accent);
+  font-weight: 600;
+}
+.tb-btn.tb-mode:hover { background: var(--ui-btn-hover); border-color: var(--accent); color: var(--accent-deep); }
+
+/* 幽灵按钮：标题导航、设置、上下跳转——无框线，弱化成图标/文字入口 */
+.tb-btn.tb-ghost { background: transparent; border-color: transparent; color: var(--gutter-fg); }
+.tb-btn.tb-ghost:hover { background: var(--ui-btn-hover); border-color: transparent; color: var(--ui-fg); }
+
+/* 激活态统一用主题强调色填充 */
+.tb-btn.is-back, #btn-render.is-back, #btn-focus.is-back, #btn-outline.active {
+  background: var(--accent); border-color: var(--accent); color: var(--btn-pri-fg); font-weight: 600;
+}
+.tb-btn.is-back:hover, #btn-render.is-back:hover, #btn-focus.is-back:hover, #btn-outline.active:hover {
+  background: var(--accent); border-color: var(--accent); filter: brightness(1.08);
+}
 
 /* ===== 语法补全下拉菜单 ===== */
 .snippet-menu {
@@ -321,27 +363,24 @@ body { font-family: "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif; co
 /* 纯文本符号按钮：≡ 标题导航 / ↻ 更新字数，无立体边框背景，悬停微弱底色
    字体栈优先使用系统符号字体兜底，避免字形缺失显示成方框 */
 .tb-btn.tb-text {
-  background: transparent; border-color: transparent; box-shadow: none; text-shadow: none;
-  color: var(--ui-fg); padding: 2px 5px; font-size: 15px; line-height: 1;
+  box-shadow: none; text-shadow: none;
+  color: var(--ui-fg); padding: 0 5px; font-size: 15px; line-height: 1;
   font-family: "Segoe UI Symbol", "Microsoft YaHei", "DengXian", sans-serif;
 }
-.tb-btn.tb-text:hover { background: var(--ui-btn-hover); border-color: transparent; box-shadow: none; filter: none; }
+.tb-btn.tb-text:hover { box-shadow: none; filter: none; }
 .tb-btn.tb-text:active { transform: none; box-shadow: none; }
-#btn-outline.active, #btn-outline.active.tb-text {
-  background: var(--accent); border-color: var(--accent); color: var(--ui-bg); font-weight: 600;
-}
-.tb-jump { font-size: 15px; padding: 2px 8px; line-height: 1; }
-#btn-render.is-back { background: var(--accent); border-color: var(--accent); color: var(--ui-bg); font-weight: 600; }
-/* 字数统计：胶囊状；数值槽与更新按钮都固定占位，待更新（— + ↻）与更新后（数字）
-   宽度一致，点 ↻ 时胶囊不会收缩、工具栏右侧按钮不跟着抖一下 */
+#btn-outline.tb-text, .tb-jump.tb-text { width: 24px; padding: 0; }
+.tb-jump { font-size: 13px; line-height: 1; }
+/* 字数统计：纯状态文本，不再做成像按钮的胶囊；数值槽与更新按钮固定占位，
+   待更新（— + ↻）与更新后（数字）宽度一致，点 ↻ 时工具栏不抖动 */
 #wordcount-box {
-  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
-  font-size: 12px; color: var(--ui-fg);
-  background: var(--ui-btn-bg); border: 1px solid var(--ui-border);
-  border-radius: 999px; padding: 2px 4px 2px 10px;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  font-size: 11.5px; color: var(--gutter-fg);
+  background: transparent; border: 0; border-radius: 0; padding: 0 2px 0 3px;
 }
-#wordcount-value { min-width: 9ch; text-align: right; font-variant-numeric: tabular-nums; }
-.wc-btn { padding: 2px 7px; }
+#wordcount-label { font-size: 11.5px; }
+#wordcount-value { min-width: 7ch; text-align: right; color: var(--ui-fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.wc-btn { padding: 0 4px; height: 22px; width: 22px; font-size: 14px; color: var(--accent); }
 /* 更新按钮隐藏时仍占位（只变透明且不可点）；用 !important 压过 .tb-btn.hidden 的 display:none */
 .wc-btn.hidden { display: inline-flex !important; visibility: hidden; pointer-events: none; }
 
@@ -353,7 +392,7 @@ html.focus-mode .tb-left { display: none !important; }
 html.focus-mode #btn-focus.is-back {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--ui-bg);
+  color: var(--btn-pri-fg);
   font-weight: 600;
 }
 
@@ -657,3 +696,19 @@ html[data-wrap="0"] .cm-line { white-space: pre; }
 .recent-name { font-size: 13px; max-width: 480px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recent-path { font-size: 11px; color: var(--gutter-fg); max-width: 480px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .recent-empty { padding: 10px 12px; color: var(--gutter-fg); font-size: 12.5px; }
+
+
+/* ===== 工具栏窄窗口兜底：压缩间距和菜单内边距，避免 600px 最小宽度下溢出 ===== */
+@media (max-width: 760px) {
+  #toolbar { gap: 2px; padding: 3px 5px; }
+  .tb-left, .tb-right, .tb-group { gap: 2px; }
+  .tb-sep { margin: 0 1px; }
+  .tb-btn { padding: 0 6px; font-size: 12px; }
+  .tb-btn.tb-menu { padding: 0 3px 0 4px; }
+  .tb-btn.tb-menu::after { font-size: 7px; margin-left: 1px; }
+  #btn-outline.tb-text, .tb-jump.tb-text { width: 22px; }
+  #wordcount-box { gap: 2px; padding: 0 1px; }
+  #wordcount-label { display: none; }
+  #wordcount-value { min-width: 4ch; }
+  .wc-btn { width: 18px; padding: 0 2px; }
+}
