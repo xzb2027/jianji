@@ -2885,7 +2885,7 @@ function openSettings() {
         <tr><td>替换</td><td>Ctrl+H</td></tr>
         <tr><td>大纲抽屉</td><td>Ctrl+Shift+O</td></tr>
       </table>
-      <div class="modal-note">简记 v2027.1.1<br>技术栈：Tauri 2 + Rust + CodeMirror 6 + markdown-it<br>纯文本、UTF-8、完全离线</div>
+      <div class="modal-note">简记 v2027.1.2<br>技术栈：Tauri 2 + Rust + CodeMirror 6 + markdown-it<br>纯文本、UTF-8、完全离线</div>
     </details>
     <div class="modal-actions"><button id="set-save">保存设置</button><button id="set-cancel">取消</button></div>
   `);

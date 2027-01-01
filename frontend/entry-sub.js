@@ -4,4 +4,4 @@ import sub from 'markdown-it-sub';
 export function install(md) {
   md.use(sub);
 }
-export const VERSION = '2027.1.1';
+export const VERSION = '2027.1.2';

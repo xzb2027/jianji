@@ -4,4 +4,4 @@ import deflist from 'markdown-it-deflist';
 export function install(md) {
   md.use(deflist);
 }
-export const VERSION = '2027.1.1';
+export const VERSION = '2027.1.2';

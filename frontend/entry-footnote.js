@@ -4,4 +4,4 @@ import footnote from 'markdown-it-footnote';
 export function install(md) {
   md.use(footnote);
 }
-export const VERSION = '2027.1.1';
+export const VERSION = '2027.1.2';

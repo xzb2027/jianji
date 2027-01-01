@@ -53,4 +53,4 @@ export function install(md) {
   md.renderer.rules.math_inline_bare_block = blockRenderer;
   md.renderer.rules.math_block = blockRenderer;
 }
-export const VERSION = '2027.1.1';
+export const VERSION = '2027.1.2';

@@ -80,4 +80,4 @@ export function install(md) {
     return html;
   };
 }
-export const VERSION = '2027.1.1';
+export const VERSION = '2027.1.2';

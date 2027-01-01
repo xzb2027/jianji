@@ -2066,7 +2066,7 @@ dependencies = [
 
 [[package]]
 name = "mdnote2"
-version = "2027.1.1"
+version = "2027.1.2"
 dependencies = [
  "encoding_rs",
  "rfd",

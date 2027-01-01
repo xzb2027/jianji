@@ -4,4 +4,4 @@ import sup from 'markdown-it-sup';
 export function install(md) {
   md.use(sup);
 }
-export const VERSION = '2027.1.1';
+export const VERSION = '2027.1.2';

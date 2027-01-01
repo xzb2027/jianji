@@ -1,6 +1,6 @@
 [package]
 name = "mdnote2"
-version = "2027.1.1"
+version = "2027.1.2"
 description = "简记 轻量级 Markdown 编辑器"
 authors = [""]
 edition = "2021"

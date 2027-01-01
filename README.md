@@ -2,7 +2,7 @@
 
 > 轻量、完全离线的 Windows Markdown 编辑器。
 
-**[下载最新版](https://github.com/xzb2027/jianji/releases/latest)** · 安装包 `Jianji_v2027.1.1_Setup.exe` / 绿色版 `Jianji_v2027.1.1_Portable.zip`
+**[下载最新版](https://github.com/xzb2027/jianji/releases/latest)** · 安装包 `Jianji_v2027.1.2_Setup.exe` / 绿色版 `Jianji_v2027.1.2_Portable.zip`
 
 - **平台**：Windows 10/11 x64
 - **技术栈**：Tauri 2 + Rust + CodeMirror 6 + markdown-it
